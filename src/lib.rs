@@ -177,7 +177,7 @@ impl AdaCompiler {
     pub fn new() -> Self {
         Self::default()
     }
-    
+
     /// Create compiler with custom name
     pub fn with_name(name: String, version: String, path: String) -> Self {
         Self {
@@ -187,34 +187,34 @@ impl AdaCompiler {
             ..Default::default()
         }
     }
-    
+
     /// Add compilation unit
     pub fn add_compilation_unit(&mut self, unit: CompilationUnit) -> String {
         let name = unit.name.clone();
         self.compilation_units.insert(name.clone(), unit);
         name
     }
-    
+
     /// Remove compilation unit
     pub fn remove_compilation_unit(&mut self, name: &str) -> bool {
         self.compilation_units.remove(name).is_some()
     }
-    
+
     /// Get compilation unit
     pub fn get_compilation_unit(&self, name: &str) -> Option<&CompilationUnit> {
         self.compilation_units.get(name)
     }
-    
+
     /// Get compilation unit mutably
     pub fn get_compilation_unit_mut(&mut self, name: &str) -> Option<&mut CompilationUnit> {
         self.compilation_units.get_mut(name)
     }
-    
+
     /// Get all compilation units
     pub fn get_all_compilation_units(&self) -> Vec<&CompilationUnit> {
         self.compilation_units.values().collect()
     }
-    
+
     /// Compile compilation unit
     pub fn compile_unit(&mut self, name: &str) -> bool {
         // First check if unit exists and get source for simulation
@@ -223,15 +223,15 @@ impl AdaCompiler {
         } else {
             return false;
         };
-        
+
         // Now get mutable reference
         if let Some(unit) = self.compilation_units.get_mut(name) {
             self.total_compilations += 1;
             unit.status = CompilationStatus::Compiling;
-            
+
             // Simulate compilation using cloned source
             let success = Self::simulate_compilation_static(&unit_source);
-            
+
             if success {
                 unit.status = CompilationStatus::Compiled;
                 unit.object_file = Some(format!("{}.o", name));
@@ -246,51 +246,54 @@ impl AdaCompiler {
             false
         }
     }
-    
+
     /// Simulate compilation (static method)
     fn simulate_compilation_static(source: &str) -> bool {
         // Simple validation
-        !source.is_empty() && (source.contains("package") || source.contains("procedure") || source.contains("function"))
+        !source.is_empty()
+            && (source.contains("package")
+                || source.contains("procedure")
+                || source.contains("function"))
     }
-    
+
     /// Compile all units
     pub fn compile_all(&mut self) -> usize {
         let unit_names: Vec<String> = self.compilation_units.keys().cloned().collect();
         let mut success_count = 0;
-        
+
         for name in unit_names {
             if self.compile_unit(&name) {
                 success_count += 1;
             }
         }
-        
+
         success_count
     }
-    
+
     /// Add package
     pub fn add_package(&mut self, package: AdaPackage) -> String {
         let name = package.name.clone();
         self.packages.insert(name.clone(), package);
         name
     }
-    
+
     /// Get package
     pub fn get_package(&self, name: &str) -> Option<&AdaPackage> {
         self.packages.get(name)
     }
-    
+
     /// Get all packages
     pub fn get_all_packages(&self) -> Vec<&AdaPackage> {
         self.packages.values().collect()
     }
-    
+
     /// Set compiler option
     pub fn set_option(&mut self, option: String) {
         if !self.options.contains(&option) {
             self.options.push(option);
         }
     }
-    
+
     /// Remove compiler option
     pub fn remove_option(&mut self, option: &str) -> bool {
         if let Some(pos) = self.options.iter().position(|o| o == option) {
@@ -300,21 +303,21 @@ impl AdaCompiler {
             false
         }
     }
-    
+
     /// Add include path
     pub fn add_include_path(&mut self, path: String) {
         if !self.include_paths.contains(&path) {
             self.include_paths.push(path);
         }
     }
-    
+
     /// Add library path
     pub fn add_library_path(&mut self, path: String) {
         if !self.library_paths.contains(&path) {
             self.library_paths.push(path);
         }
     }
-    
+
     /// Get compiler statistics
     pub fn get_statistics(&self) -> CompilerStatistics {
         CompilerStatistics {
@@ -327,13 +330,15 @@ impl AdaCompiler {
                 0.0
             },
             total_units: self.compilation_units.len() as u64,
-            compiled_units: self.compilation_units.values()
+            compiled_units: self
+                .compilation_units
+                .values()
                 .filter(|u| u.status == CompilationStatus::Compiled)
                 .count() as u64,
             total_packages: self.packages.len() as u64,
         }
     }
-    
+
     /// Export compiler data
     pub fn export_data(&self) -> CompilerExport {
         CompilerExport {
@@ -341,7 +346,7 @@ impl AdaCompiler {
             packages: self.packages.values().cloned().collect(),
         }
     }
-    
+
     /// Import compiler data
     pub fn import_data(&mut self, export: CompilerExport) {
         for unit in export.compilation_units {
@@ -384,10 +389,10 @@ pub struct CompilerExport {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_unit_type() {
-        let types = vec![
+        let types = [
             UnitType::PackageSpec,
             UnitType::PackageBody,
             UnitType::Procedure,
@@ -397,10 +402,10 @@ mod tests {
         ];
         assert_eq!(types.len(), 6);
     }
-    
+
     #[test]
     fn test_compilation_status() {
-        let statuses = vec![
+        let statuses = [
             CompilationStatus::NotCompiled,
             CompilationStatus::Compiling,
             CompilationStatus::Compiled,
@@ -408,20 +413,20 @@ mod tests {
         ];
         assert_eq!(statuses.len(), 4);
     }
-    
+
     #[test]
     fn test_error_severity() {
-        let severities = vec![
+        let severities = [
             ErrorSeverity::Error,
             ErrorSeverity::Warning,
             ErrorSeverity::Note,
         ];
         assert_eq!(severities.len(), 3);
     }
-    
+
     #[test]
     fn test_warning_type() {
-        let types = vec![
+        let types = [
             WarningType::UnusedVariable,
             WarningType::UnusedImport,
             WarningType::Deprecated,
@@ -430,7 +435,7 @@ mod tests {
         ];
         assert_eq!(types.len(), 5);
     }
-    
+
     #[test]
     fn test_compilation_unit_creation() {
         let unit = CompilationUnit {
@@ -443,23 +448,23 @@ mod tests {
             errors: vec![],
             warnings: vec![],
         };
-        
+
         assert_eq!(unit.name, "test_package");
         assert_eq!(unit.unit_type, UnitType::PackageSpec);
         assert_eq!(unit.status, CompilationStatus::NotCompiled);
     }
-    
+
     #[test]
     fn test_compiler_creation() {
         let compiler = AdaCompiler::new();
         assert_eq!(compiler.name, "GNAT");
         assert_eq!(compiler.get_statistics().total_compilations, 0);
     }
-    
+
     #[test]
     fn test_add_compilation_unit() {
         let mut compiler = AdaCompiler::new();
-        
+
         let unit = CompilationUnit {
             name: "test".into(),
             unit_type: UnitType::PackageSpec,
@@ -470,16 +475,16 @@ mod tests {
             errors: vec![],
             warnings: vec![],
         };
-        
+
         compiler.add_compilation_unit(unit);
         assert_eq!(compiler.get_all_compilation_units().len(), 1);
         assert!(compiler.get_compilation_unit("test").is_some());
     }
-    
+
     #[test]
     fn test_compile_unit() {
         let mut compiler = AdaCompiler::new();
-        
+
         let unit = CompilationUnit {
             name: "test".into(),
             unit_type: UnitType::PackageSpec,
@@ -490,16 +495,19 @@ mod tests {
             errors: vec![],
             warnings: vec![],
         };
-        
+
         compiler.add_compilation_unit(unit);
         assert!(compiler.compile_unit("test"));
-        assert_eq!(compiler.get_compilation_unit("test").unwrap().status, CompilationStatus::Compiled);
+        assert_eq!(
+            compiler.get_compilation_unit("test").unwrap().status,
+            CompilationStatus::Compiled
+        );
     }
-    
+
     #[test]
     fn test_compile_all() {
         let mut compiler = AdaCompiler::new();
-        
+
         // Add multiple units
         for i in 0..3 {
             let unit = CompilationUnit {
@@ -514,15 +522,15 @@ mod tests {
             };
             compiler.add_compilation_unit(unit);
         }
-        
+
         let compiled = compiler.compile_all();
         assert_eq!(compiled, 3);
     }
-    
+
     #[test]
     fn test_add_package() {
         let mut compiler = AdaCompiler::new();
-        
+
         let package = AdaPackage {
             name: "test_package".into(),
             spec: "package Test_Package is\nend Test_Package;".into(),
@@ -532,40 +540,42 @@ mod tests {
             object_file: None,
             library_file: None,
         };
-        
+
         compiler.add_package(package);
         assert!(compiler.get_package("test_package").is_some());
     }
-    
+
     #[test]
     fn test_compiler_options() {
         let mut compiler = AdaCompiler::new();
-        
+
         compiler.set_option("-O3".into());
         compiler.set_option("-gnata".into());
-        
+
         assert!(compiler.options.contains(&"-O3".to_string()));
         assert!(compiler.options.contains(&"-gnata".to_string()));
-        
+
         compiler.remove_option("-O3");
         assert!(!compiler.options.contains(&"-O3".to_string()));
     }
-    
+
     #[test]
     fn test_include_library_paths() {
         let mut compiler = AdaCompiler::new();
-        
+
         compiler.add_include_path("/usr/include/ada".into());
         compiler.add_library_path("/usr/lib/ada".into());
-        
-        assert!(compiler.include_paths.contains(&"/usr/include/ada".to_string()));
+
+        assert!(compiler
+            .include_paths
+            .contains(&"/usr/include/ada".to_string()));
         assert!(compiler.library_paths.contains(&"/usr/lib/ada".to_string()));
     }
-    
+
     #[test]
     fn test_compiler_statistics() {
         let mut compiler = AdaCompiler::new();
-        
+
         let unit = CompilationUnit {
             name: "test".into(),
             unit_type: UnitType::PackageSpec,
@@ -576,20 +586,20 @@ mod tests {
             errors: vec![],
             warnings: vec![],
         };
-        
+
         compiler.add_compilation_unit(unit);
         compiler.compile_unit("test");
-        
+
         let stats = compiler.get_statistics();
         assert_eq!(stats.total_compilations, 1);
         assert_eq!(stats.successful_compilations, 1);
         assert_eq!(stats.success_rate, 1.0);
     }
-    
+
     #[test]
     fn test_export_import() {
         let mut compiler = AdaCompiler::new();
-        
+
         let unit = CompilationUnit {
             name: "test".into(),
             unit_type: UnitType::PackageSpec,
@@ -600,14 +610,14 @@ mod tests {
             errors: vec![],
             warnings: vec![],
         };
-        
+
         compiler.add_compilation_unit(unit);
-        
+
         let export = compiler.export_data();
-        
+
         let mut compiler2 = AdaCompiler::new();
         compiler2.import_data(export);
-        
+
         assert_eq!(compiler2.get_all_compilation_units().len(), 1);
         assert!(compiler2.get_compilation_unit("test").is_some());
     }
