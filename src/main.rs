@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! sigmaos-ada — Ada compilation-unit manager CLI.
 //!
 //! Usage:

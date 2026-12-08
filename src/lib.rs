@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-ada — comprehensive Ada programming language component.
 //!
 //! Provides Ada language support including compiler integration,
