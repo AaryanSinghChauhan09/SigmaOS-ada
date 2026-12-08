@@ -215,45 +215,86 @@ impl AdaCompiler {
         self.compilation_units.values().collect()
     }
 
-    /// Compile compilation unit
+    /// Compile a compilation unit by invoking the configured compiler
+    /// (`self.path`, default `gcc` with GNAT) on the unit's source.
+    /// Returns true only when the compiler produced an object file.
     pub fn compile_unit(&mut self, name: &str) -> bool {
-        // First check if unit exists and get source for simulation
-        let unit_source = if let Some(unit) = self.compilation_units.get(name) {
-            unit.source.clone()
-        } else {
+        let Some(unit) = self.compilation_units.get(name) else {
             return false;
         };
-
-        // Now get mutable reference
+        let source = unit.source.clone();
+        self.total_compilations += 1;
         if let Some(unit) = self.compilation_units.get_mut(name) {
-            self.total_compilations += 1;
             unit.status = CompilationStatus::Compiling;
+            unit.errors.clear();
+        }
 
-            // Simulate compilation using cloned source
-            let success = Self::simulate_compilation_static(&unit_source);
-
-            if success {
-                unit.status = CompilationStatus::Compiled;
-                unit.object_file = Some(format!("{}.o", name));
+        match self.compile_source(name, &source) {
+            Ok(obj) => {
+                if let Some(unit) = self.compilation_units.get_mut(name) {
+                    unit.status = CompilationStatus::Compiled;
+                    unit.object_file = Some(obj);
+                }
                 self.successful_compilations += 1;
                 true
-            } else {
-                unit.status = CompilationStatus::Failed;
+            }
+            Err(e) => {
+                if let Some(unit) = self.compilation_units.get_mut(name) {
+                    unit.status = CompilationStatus::Failed;
+                    unit.errors.push(CompilationError {
+                        message: e.clone(),
+                        line: 0,
+                        column: 0,
+                        severity: ErrorSeverity::Error,
+                    });
+                }
                 self.failed_compilations += 1;
                 false
             }
-        } else {
-            false
         }
     }
 
-    /// Simulate compilation (static method)
-    fn simulate_compilation_static(source: &str) -> bool {
-        // Simple validation
-        !source.is_empty()
-            && (source.contains("package")
-                || source.contains("procedure")
-                || source.contains("function"))
+    /// Write `source` to a temp .adb file and run the compiler on it.
+    /// Returns the produced object file path on success.
+    fn compile_source(&self, name: &str, source: &str) -> Result<String, String> {
+        let safe: String = name
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '_' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        let dir = std::env::temp_dir().join(format!("sigmaos-ada-{}-{}", std::process::id(), safe));
+        std::fs::create_dir_all(&dir).map_err(|e| format!("tempdir: {e}"))?;
+        let src = dir.join(format!("{safe}.adb"));
+        let obj = dir.join(format!("{safe}.o"));
+        std::fs::write(&src, source).map_err(|e| format!("write source: {e}"))?;
+
+        let mut cmd = std::process::Command::new(&self.path);
+        cmd.arg("-c").arg("-x").arg("ada");
+        for inc in &self.include_paths {
+            cmd.arg("-I").arg(inc);
+        }
+        for opt in &self.options {
+            cmd.arg(opt);
+        }
+        cmd.arg("-o").arg(&obj).arg(&src);
+        let out = cmd.output().map_err(|e| format!("{}: {e}", self.path))?;
+        if !out.status.success() {
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            return Err(format!(
+                "compiler failed ({}): {}",
+                out.status,
+                stderr.trim()
+            ));
+        }
+        if !obj.exists() {
+            return Err("compiler exited successfully but produced no object file".into());
+        }
+        Ok(obj.to_string_lossy().into_owned())
     }
 
     /// Compile all units
@@ -419,6 +460,31 @@ pub struct CompilerExport {
 mod tests {
     use super::*;
 
+    /// A compiler double: shell script that honors `-o <path>` by
+    /// creating the file and exiting 0. Exercises the real argv plumbing
+    /// of compile_source without needing GNAT installed.
+    fn fake_cc() -> String {
+        let path = std::env::temp_dir().join(format!(
+            "sigmaos-ada-fakecc-{}-{:?}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::write(
+            &path,
+            "#!/bin/sh\nwhile [ $# -gt 0 ]; do\n  if [ \"$1\" = \"-o\" ]; then shift; : > \"$1\"; fi\n  shift\ndone\nexit 0\n",
+        )
+        .unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        path.to_string_lossy().into_owned()
+    }
+
     #[test]
     fn test_unit_type() {
         let types = [
@@ -513,6 +579,7 @@ mod tests {
     #[test]
     fn test_compile_unit() {
         let mut compiler = AdaCompiler::new();
+        compiler.path = fake_cc();
 
         let unit = CompilationUnit {
             name: "test".into(),
@@ -536,6 +603,7 @@ mod tests {
     #[test]
     fn test_compile_all() {
         let mut compiler = AdaCompiler::new();
+        compiler.path = fake_cc();
 
         // Add multiple units
         for i in 0..3 {
@@ -604,6 +672,7 @@ mod tests {
     #[test]
     fn test_compiler_statistics() {
         let mut compiler = AdaCompiler::new();
+        compiler.path = fake_cc();
 
         let unit = CompilationUnit {
             name: "test".into(),
