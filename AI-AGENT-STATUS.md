@@ -7,11 +7,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-ada
-- **Description:** This repository is currently a minimal no_std component identity scaffold. Its library exposes a Component named SigmaOS-ada.
+- **Description:** Provides Ada language support including compiler integration, package management, and runtime support.
 - **Implementation:** Rust crate — 2 source file(s), ~1040 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 3
-- **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
+- **Last commit:** docs: update COMPONENT.toml description to match implementation (2026-12-09)
 - **Working tree:** clean
 
 ## Connection status
