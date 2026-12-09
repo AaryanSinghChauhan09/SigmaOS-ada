@@ -3,7 +3,7 @@ name = "SigmaOS-ada"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "This repository is currently a minimal no_std component identity scaffold. Its library exposes a Component named SigmaOS-ada."
+description = "Provides Ada language support including compiler integration, package management, and runtime support."
 upstream = []
 
 [contract]
