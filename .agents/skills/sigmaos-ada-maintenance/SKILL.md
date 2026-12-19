@@ -1,6 +1,6 @@
 ---
 name: sigmaos-ada-maintenance
-description: Maintain SigmaOS-ada (system): Provides Ada language support including compiler integration, package management, and runtime support.
+description: "Maintain SigmaOS-ada (system): Provides Ada language support including compiler integration, package management, and runtime support."
 ---
 
 # SigmaOS-ada Maintenance & Parity Skill
