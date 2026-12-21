@@ -4,7 +4,7 @@ Provides Ada language support including compiler integration, package management
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-ada`
 - **Depends on:** SigmaOS-system
 - **Maturity:** Implemented
 - **Language:** rust
