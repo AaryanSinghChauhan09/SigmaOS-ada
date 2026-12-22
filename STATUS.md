@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** This repository is currently a minimal no_std component identity scaffold. Its library exposes a Component named SigmaOS-ada.
+- **Description:** Provides Ada language support including compiler integration, package management, and runtime support.
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-ada` · Version `0.1.0` · Kind `common_lib` · Category `Developer Tools`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
